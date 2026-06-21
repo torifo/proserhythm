@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proserhythm — local prose analysis</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      max-width: 900px; margin: 0 auto; padding: 1.5rem; line-height: 1.5;
+    }
+    h1 { margin-bottom: 0.2rem; }
+    .sub { color: #777; margin-top: 0; font-size: 0.9rem; }
+    textarea { width: 100%; min-height: 200px; font-size: 1rem; padding: 0.75rem; }
+    .controls { display: flex; gap: 0.75rem; align-items: center; margin: 0.75rem 0; flex-wrap: wrap; }
+    button { padding: 0.5rem 1.25rem; font-size: 1rem; cursor: pointer; }
+    select { padding: 0.4rem; font-size: 1rem; }
+    .card { border: 1px solid #8884; border-radius: 8px; padding: 1rem; margin: 0.75rem 0; }
+    .card h2 { margin-top: 0; font-size: 1.1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.5rem; }
+    .stat { background: #8881; border-radius: 6px; padding: 0.5rem; text-align: center; }
+    .stat .v { font-size: 1.3rem; font-weight: 700; }
+    .stat .k { font-size: 0.75rem; color: #888; text-transform: uppercase; }
+    table { width: 100%; border-collapse: collapse; }
+    td, th { text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid #8883; }
+    .flag { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.8rem; }
+    .flag.warn { background: #e6a23c33; color: #b8741a; }
+    .flag.ok { background: #67c23a33; color: #3a8a1a; }
+    .note { font-size: 0.8rem; color: #888; margin-top: 0.5rem; }
+    .empty { color: #888; }
+    footer { margin-top: 2rem; font-size: 0.8rem; color: #999; }
+    code { background: #8882; padding: 0.1rem 0.3rem; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h1>Proserhythm</h1>
+  <p class="sub">Local, in-browser prose analysis — rhythm, repetition, readability. EN &amp; JA. Nothing leaves your machine.</p>
+
+  <textarea id="input" placeholder="Paste prose here (English or Japanese)…">Mr. Smith walked into the room. The room was dark. The room was cold. He paused, then he spoke softly. "Is anyone here?" No reply came. He waited.</textarea>
+
+  <div class="controls">
+    <label>Language:
+      <select id="lang">
+        <option value="auto" selected>Auto-detect</option>
+        <option value="en">English</option>
+        <option value="ja">Japanese</option>
+      </select>
+    </label>
+    <button id="run">Analyze</button>
+    <span id="status" class="note"></span>
+  </div>
+
+  <div id="output"></div>
+
+  <footer>
+    Proserhythm core <span id="ver">?</span> · runs entirely via local WASM · companion to <code>wording-stock</code>.
+  </footer>
+
+  <script type="module">
+    import init, { analyze, version } from "./pkg/proserhythm_core.js";
+
+    const statusEl = document.getElementById("status");
+    const outEl = document.getElementById("output");
+    let ready = false;
+
+    async function boot() {
+      statusEl.textContent = "Loading WASM…";
+      await init();
+      document.getElementById("ver").textContent = "v" + version();
+      ready = true;
+      statusEl.textContent = "Ready.";
+      run();
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    }
+    const num = (x, d = 2) => (typeof x === "number" ? x.toFixed(d) : x);
+
+    function render(r) {
+      const rh = r.rhythm, rep = r.repetition, rd = r.readability;
+      const stat = (k, v) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+
+      const topRows = rep.top_words.length
+        ? rep.top_words.map(w => `<tr><td>${esc(w.word)}</td><td>${w.count}</td></tr>`).join("")
+        : `<tr><td colspan="2" class="empty">No repeated content words (count ≥ 2).</td></tr>`;
+
+      const dupRows = rep.adjacent_duplicates.length
+        ? rep.adjacent_duplicates.map(d => `<tr><td>${esc(d.word)}</td><td>token #${d.index}</td></tr>`).join("")
+        : `<tr><td colspan="2" class="empty">None.</td></tr>`;
+
+      const readExtra = rd.kind === "flesch_reading_ease"
+        ? `words ${rd.words} · sentences ${rd.sentences} · syllables ${rd.syllables}`
+        : `mean sentence chars ${num(rd.mean_sentence_chars)} · kanji ratio ${num(rd.kanji_ratio)}`;
+
+      outEl.innerHTML = `
+        <div class="card">
+          <h2>Overview</h2>
+          <p>Language: <b>${r.language.toUpperCase()}</b> · length unit: <b>${r.unit}</b></p>
+        </div>
+        <div class="card">
+          <h2>Sentence-length rhythm</h2>
+          <div class="grid">
+            ${stat("sentences", rh.sentence_count)}
+            ${stat("mean", num(rh.mean))}
+            ${stat("stdev", num(rh.stdev))}
+            ${stat("variance", num(rh.variance))}
+            ${stat("min", rh.min)}
+            ${stat("max", rh.max)}
+          </div>
+          <p style="margin-top:0.75rem">
+            Rhythm: ${rh.monotony
+              ? `<span class="flag warn">monotonous</span> (low variance, CV ${num(rh.monotony_ratio)})`
+              : `<span class="flag ok">varied</span> (CV ${num(rh.monotony_ratio)})`}
+          </p>
+          <p class="note">Per-sentence lengths: [${rh.lengths.join(", ")}]</p>
+        </div>
+        <div class="card">
+          <h2>Repetition</h2>
+          <h3 style="font-size:0.95rem">Top repeated content words</h3>
+          <table><thead><tr><th>word</th><th>count</th></tr></thead><tbody>${topRows}</tbody></table>
+          <h3 style="font-size:0.95rem;margin-top:1rem">Adjacent duplicates</h3>
+          <table><thead><tr><th>word</th><th>position</th></tr></thead><tbody>${dupRows}</tbody></table>
+        </div>
+        <div class="card">
+          <h2>Readability</h2>
+          <div class="grid">${stat("score", num(rd.score))}</div>
+          <p class="note">${esc(readExtra)}</p>
+          <p class="note">${esc(rd.note)}</p>
+        </div>
+      `;
+    }
+
+    function run() {
+      if (!ready) return;
+      const text = document.getElementById("input").value;
+      const lang = document.getElementById("lang").value;
+      if (!text.trim()) {
+        outEl.innerHTML = `<div class="card empty">Enter some text to analyze.</div>`;
+        return;
+      }
+      const t0 = performance.now();
+      const report = analyze(text, lang);
+      const ms = (performance.now() - t0).toFixed(1);
+      render(report);
+      statusEl.textContent = `Analyzed in ${ms} ms.`;
+    }
+
+    document.getElementById("run").addEventListener("click", run);
+    boot();
+  </script>
+</body>
+</html>
