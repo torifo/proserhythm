@@ -1,0 +1,21 @@
+[package]
+name = "proserhythm_core"
+version = "0.1.0"
+edition = "2021"
+description = "Browser-local writing-analysis engine: sentence rhythm, repetition, readability (EN + JA)."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+wasm-bindgen = { version = "0.2", optional = true }
+serde-wasm-bindgen = { version = "0.6", optional = true }
+
+[features]
+default = ["wasm"]
+wasm = ["dep:wasm-bindgen", "dep:serde-wasm-bindgen"]
+
+[profile.release]
+opt-level = "s"

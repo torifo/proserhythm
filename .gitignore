@@ -1,0 +1,11 @@
+# OS / tooling
+.DS_Store
+.superpowers/
+node_modules/
+
+# Rust build
+crate/target/
+/target/
+
+# wasm-pack output — regenerate: wasm-pack build --target web --out-dir ../www/pkg
+www/pkg/
