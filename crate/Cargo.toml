@@ -3,7 +3,7 @@ name = "proserhythm_core"
 version = "0.1.0"
 edition = "2021"
 description = "Browser-local writing-analysis engine: sentence rhythm, repetition, readability (EN + JA)."
-license = "MIT"
+publish = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]

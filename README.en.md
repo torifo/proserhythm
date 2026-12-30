@@ -11,9 +11,11 @@
 
 A writing-analysis engine for authors. It analyzes prose for **sentence-length rhythm**, **repetition**,
 and **readability**, in both **Japanese and English**. One Rust core compiled to WebAssembly runs
-**entirely in the browser** (nothing is sent to a server). A companion to the vocabulary tool `wording-stock`.
+**entirely in the browser** (nothing is sent to a server).
 
-## Browser demo
+**Open**: https://torifo.github.io/proserhythm/
+
+## Run locally
 ```sh
 cd crate && wasm-pack build --target web --out-dir ../www/pkg   # generates pkg/
 cd ../www && python3 -m http.server 8000                        # → http://localhost:8000/
@@ -41,8 +43,14 @@ brew install wasm-pack    # or: cargo install wasm-pack
 
 ### 2. Test and build
 ```sh
-cd crate && cargo test --no-default-features     # all tests (39, EN/JA)
+cd crate && cargo test --no-default-features     # all tests (40, EN/JA)
 wasm-pack build --target web --out-dir ../www/pkg
 ```
 
 > Out of scope: full morphological analysis, grammar checking, publishing. The JA readability score is a rough heuristic, not a validated index.
+
+## License
+
+© 2026 torifo. All rights reserved.
+
+Unauthorized use, modification, or redistribution is not permitted.

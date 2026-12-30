@@ -41,7 +41,8 @@ fn segment_en(text: &str) -> Vec<String> {
             let j = k;
 
             // Abbreviation guard only applies to a lone '.' boundary.
-            let is_abbrev = c == '.'
+            let is_abbrev = next_is_boundary
+                && c == '.'
                 && j == i
                 && trailing_token_is_abbrev(&chars[start..=i]);
 
@@ -71,8 +72,8 @@ fn segment_en(text: &str) -> Vec<String> {
 
 /// Inspect the last whitespace-delimited token of the slice (which ends at the '.').
 fn trailing_token_is_abbrev(slice: &[char]) -> bool {
-    let s: String = slice.iter().collect();
-    let token = s.split_whitespace().last().unwrap_or("");
+    let from = slice.iter().rposition(|c| c.is_whitespace()).map_or(0, |p| p + 1);
+    let token: String = slice[from..].iter().collect();
     // token includes the trailing '.', strip it.
     let core = token.trim_end_matches('.').to_ascii_lowercase();
     if core.is_empty() {
@@ -131,6 +132,16 @@ mod tests {
     fn en_ellipsis_not_oversplit() {
         let s = segment("Wait... what happened?", Language::En);
         assert_eq!(s.len(), 2, "got {:?}", s);
+    }
+
+    /// Text whose sentence never ends must not be reread from its start at every dot.
+    #[test]
+    fn en_long_text_without_a_boundary_is_fast() {
+        for unit in ["3.14,", "a. "] {
+            let started = std::time::Instant::now();
+            assert_eq!(segment(&unit.repeat(200_000), Language::En).len(), 1);
+            assert!(started.elapsed().as_secs() < 5, "{unit:?} took {:?}", started.elapsed());
+        }
     }
 
     #[test]

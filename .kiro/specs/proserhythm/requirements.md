@@ -46,7 +46,7 @@ Proserhythm is a browser-local writing-analysis engine for authors. From a singl
 
 **Acceptance Criteria:**
 - WHEN the demo page loads THE SYSTEM SHALL import the locally built WASM package with no CDN or network request.
-- WHEN the author clicks "Analyze" THE SYSTEM SHALL render the full report (rhythm, repetition, readability) in the page.
+- WHEN the author clicks 「リズムを見る」 (Analyze) THE SYSTEM SHALL render the full report (rhythm, repetition, readability) in the page.
 - IF the textarea is empty THEN THE SYSTEM SHALL display a notice and not crash.
 
 ## Functional Requirements
@@ -83,4 +83,4 @@ Proserhythm is a browser-local writing-analysis engine for authors. From a singl
 - **Performance:** Analyze a 10,000-character document in under 100 ms on a modern laptop browser.
 - **Privacy:** No network calls; all computation in-browser via WASM. No telemetry.
 - **Portability:** Builds with `wasm-pack build --target web` on Rust 1.94.1; native `cargo test` passes for the same core logic.
-- **Scope guardrails:** No morphological analyzer (no MeCab), no grammar checking, no publishing, no UI polish.
+- **Scope guardrails:** No morphological analyzer (no MeCab), no grammar checking, no publishing.
